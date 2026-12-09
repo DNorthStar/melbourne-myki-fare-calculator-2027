@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="en-AU">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Compare myki Money and myki Pass costs for your own Victorian public transport commute.">
+  <title>Myki fare calculator</title>
+  <link rel="stylesheet" href="styles.css">
+  <script src="fare-data.js" defer></script>
+  <script src="fare-engine.js" defer></script>
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#settings">Skip to travel settings</a>
+  <header class="masthead">
+    <div class="container masthead-inner">
+      <a href="#top" class="wordmark"><span class="route-mark" aria-hidden="true"><i></i><i></i><i></i></span> Myki fare calculator</a>
+      <a class="reference-link" href="#fare-reference">Fare reference <span aria-hidden="true">↓</span></a>
+    </div>
+  </header>
+
+  <main id="top" class="container">
+    <div class="intro">
+      <h1>2027 myki fare calculator</h1>
+      <p>Check what you’d pay with myki Money or a pass for your usual trips.</p>
+    </div>
+
+    <div class="workspace">
+      <aside id="settings" class="settings" aria-labelledby="settings-title">
+        <form id="planner" novalidate>
+          <div class="settings-title">
+            <h2 id="settings-title">Your travel settings</h2>
+            <button type="button" class="quiet-button" id="reset">Reset example</button>
+          </div>
+          <label class="field">Fare profile <select id="route"></select></label>
+          <p id="route-detail" class="field-note"></p>
+          <label class="field">Passenger fare <select id="passenger"></select></label>
+          <label class="field">Travel days per week <select id="frequency"></select></label>
+          <label class="field">Travel calendar
+            <select id="mode"><option value="year">All year</option><option value="windows">Travel windows</option></select>
+          </label>
+          <p id="weekly-detail" class="field-note"></p>
+
+          <section id="windows-panel" class="optional-block" hidden>
+            <div class="block-title"><h3>Travel windows</h3><button type="button" class="small-button" id="add-window">Add window</button></div>
+            <p class="field-note">Both end dates count. Overlapping dates count once.</p>
+            <div id="windows" class="repeat-list"></div>
+          </section>
+
+          <div class="optional-block" id="custom-panel" hidden>
+            <h3>Custom fares</h3>
+            <p class="field-note">Enter the standard full fares in Australian dollars.</p>
+            <div id="custom-fields" class="pair"></div>
+          </div>
+
+          <details class="settings-group" id="weekdays-panel">
+            <summary>Weekday priorities and trip timing</summary>
+            <p class="field-note">Priority 1 is the first day counted. For a three-day commute, the calculator uses priorities 1 to 3. Selecting a used priority swaps the two days.</p>
+            <div id="weekdays" class="weekday-list"></div>
+            <label class="checkbox"><input id="travel-holidays" type="checkbox"> Travel on public holidays</label>
+          </details>
+
+          <details class="settings-group">
+            <summary>Purchase dates and fare assumptions</summary>
+            <div class="pair">
+              <label class="field">Forecast starts <input type="date" id="start" min="2026-12-01" max="2028-01-02"></label>
+              <label class="field">Buy advance passes on <input type="date" id="purchase"></label>
+            </div>
+            <label class="field">Maximum discounted passes to consider
+              <select id="advance-limit"><option value="0">None</option><option value="1">One</option><option value="2">Two</option></select>
+            </label>
+            <div class="pair">
+              <label class="field">Standard fare multiplier (%) <input id="standard-rate" type="number" min="0.01" step="any"></label>
+              <label class="field">Share paid during promotion (%) <input id="promotion-rate" type="number" min="0" max="100" step="any"></label>
+              <label class="field">Promotion starts <input id="promo-start" type="date"></label>
+              <label class="field">Standard prices resume <input id="promo-end" type="date"></label>
+              <label class="field">Other annual pass quote (optional) <input id="quote" type="number" min="0" step="0.01" placeholder="AUD"></label>
+              <label class="field">Quote purchase date (optional) <input id="quote-date" type="date"></label>
+            </div>
+            <p class="field-note">Standard 2027 fares use the published pre-discount rates as their starting assumption.</p>
+          </details>
+
+          <details class="settings-group">
+            <summary>One-off trips and local holidays</summary>
+            <div class="block-title"><h3>Trip exceptions</h3><button type="button" class="small-button" id="add-exception">Add date</button></div>
+            <p class="field-note">Change the fare treatment or skip an otherwise scheduled date.</p>
+            <div id="exceptions" class="repeat-list"></div>
+            <div class="block-title"><h3>Public holiday overrides</h3><button type="button" class="small-button" id="add-holiday">Add date</button></div>
+            <p class="field-note">Add a local holiday or turn off a date in the supplied calendar.</p>
+            <div id="holidays" class="repeat-list"></div>
+          </details>
+          <div class="form-footer"><button class="calculate" type="submit">Calculate fare plan</button></div>
+        </form>
+      </aside>
+
+      <div class="results" id="results">
+        <div id="errors" class="error-box" role="alert" hidden></div>
+        <div class="view-tabs" role="tablist" aria-label="Calculator results">
+          <button id="tab-plan" type="button" role="tab" aria-selected="true" aria-controls="panel-plan" data-view="plan">Best plan</button>
+          <button id="tab-frequencies" type="button" role="tab" aria-selected="false" aria-controls="panel-frequencies" data-view="frequencies" tabindex="-1">1–7 days</button>
+          <button id="tab-lengths" type="button" role="tab" aria-selected="false" aria-controls="panel-lengths" data-view="lengths" tabindex="-1">Pass lengths</button>
+          <button id="tab-zones" type="button" role="tab" aria-selected="false" aria-controls="panel-zones" data-view="zones" tabindex="-1">By zone</button>
+          <button id="tab-daily" type="button" role="tab" aria-selected="false" aria-controls="panel-daily" data-view="daily" tabindex="-1">Daily plan</button>
+        </div>
+
+        <div id="panel-plan" class="view-panel" role="tabpanel" aria-labelledby="tab-plan"></div>
+        <div id="panel-frequencies" class="view-panel" role="tabpanel" aria-labelledby="tab-frequencies" hidden>
+          <section class="box">
+            <h2>Fare comparison for one to seven travel days</h2>
+            <p class="supporting">Each row uses the highest-priority days you selected.</p>
+            <div id="frequency-table"></div>
+          </section>
+          <section class="box chart-box">
+            <h2>Cost by weekly travel frequency</h2>
+            <div class="chart-legend"><span><i class="legend-money"></i>myki Money</span><span><i class="legend-cheapest"></i>Lowest estimated cost</span></div>
+            <canvas id="fare-chart" role="img" aria-label="Yearly cost in Australian dollars by days travelled per week. Exact values appear in the comparison table."></canvas>
+          </section>
+        </div>
+        <div id="panel-lengths" class="view-panel" role="tabpanel" aria-labelledby="tab-lengths" hidden>
+          <section class="box">
+            <h2>Compare individual pass lengths</h2>
+            <p class="supporting">Each total includes the pass and myki Money for trips outside its dates.</p>
+            <label class="field inline-field">Earliest pass start (optional) <input type="date" id="pass-start" form="planner"></label>
+            <p class="field-note" id="pass-start-note"></p>
+            <div id="lengths-table"></div>
+          </section>
+        </div>
+        <div id="panel-zones" class="view-panel" role="tabpanel" aria-labelledby="tab-zones" hidden>
+          <section class="box">
+            <h2>Fare comparison by zone</h2>
+            <p class="supporting">Same schedule and fare type for every profile. The annual comparison assumes the pass starts at the start of the forecast.</p>
+            <label class="field inline-field">Show <select id="zone-metric"><option value="baseline">myki Money costs</option><option value="savings">Annual pass savings</option></select></label>
+            <div id="zone-table"></div>
+          </section>
+        </div>
+        <div id="panel-daily" class="view-panel" role="tabpanel" aria-labelledby="tab-daily" hidden>
+          <section class="box">
+            <h2>Daily travel plan</h2>
+            <p class="supporting" id="daily-detail"></p>
+            <label class="checkbox"><input id="uncovered-only" type="checkbox"> Show only days paid with myki Money</label>
+            <div id="daily-table"></div>
+          </section>
+        </div>
+        <p class="visually-hidden" id="status" role="status"></p>
+      </div>
+    </div>
+
+    <noscript><p class="error-box">This calculator needs JavaScript to calculate your fares.</p></noscript>
+    <section id="fare-reference" class="reference box" aria-labelledby="reference-title">
+      <h2 id="reference-title">Fare reference</h2>
+      <div class="reference-grid">
+        <div><h3>myki Money</h3><p>Pay as you go up to the applicable daily cap. Adding credit before a fare change keeps the same dollar balance.</p></div>
+        <div><h3>myki Pass</h3><p>A pass covers its selected zones for consecutive days. Buy 7 days or 28–365 days. The price stops increasing at 325 days.</p></div>
+        <div><h3>Advance purchases</h3><p>A discounted pass must be bought during the promotion and activated before its 12-month purchase anniversary. The first eligible tap-on starts it.</p></div>
+      </div>
+      <details><summary>Fare tables and official sources</summary><div id="fare-source-table"></div><ul id="source-list" class="source-list"></ul></details>
+      <p class="field-note">Standard 2027 fares are estimated from published pre-discount rates. Card fees and trips outside the selected pass zones are excluded. The model treats the AFL Grand Final eve date as provisional.</p>
+    </section>
+  </main>
+</body>
+</html>
