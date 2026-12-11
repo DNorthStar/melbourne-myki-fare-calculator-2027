@@ -152,6 +152,7 @@
     byId('mode').value = settings.mode;
     byId('advance-limit').value = settings.advanceLimit;
     byId('travel-holidays').checked = settings.travelHolidays;
+    byId('early-bird').checked = Boolean(settings.earlyBird);
     byId('standard-rate').value = settings.standardRate * 100;
     byId('promotion-rate').value = settings.promotionRate * 100;
     byId('quote').value = settings.quote ?? '';
@@ -170,7 +171,12 @@
 
   function readSettings() {
     const numeric = id => byId(id).value === '' ? NaN : Number(byId(id).value);
+    const previousRoute = settings.route;
     settings.route = numeric('route');
+    const earlyBird = byId('early-bird');
+    earlyBird.disabled = !engine.earlyBirdRoutes.includes(settings.route);
+    if (earlyBird.disabled || settings.route !== previousRoute) earlyBird.checked = false;
+    settings.earlyBird = earlyBird.checked;
     settings.passenger = byId('passenger').value;
     settings.frequency = numeric('frequency');
     settings.advanceLimit = numeric('advance-limit');
