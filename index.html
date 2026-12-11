@@ -40,6 +40,15 @@
             <select id="mode"><option value="year">All year</option><option value="windows">Travel windows</option></select>
           </label>
           <p id="weekly-detail" class="field-note"></p>
+          <label class="checkbox">
+            <input id="early-bird" type="checkbox" aria-describedby="early-bird-help">
+            My weekday morning train qualifies for Early Bird
+          </label>
+          <p id="early-bird-help" class="field-note">
+            This assumes a free morning train and one paid two-hour fare later that day.
+            Applies to Metro trains and eligible V/Line trips between Pakenham or Sunbury and Melbourne.
+            <a href="https://transport.vic.gov.au/tickets-and-payments/myki/cheaper-travel-with-myki">Check the Early Bird rules</a>.
+          </p>
 
           <section id="windows-panel" class="optional-block" hidden>
             <div class="block-title"><h3>Travel windows</h3><button type="button" class="small-button" id="add-window">Add window</button></div>
@@ -128,7 +137,7 @@
         <div id="panel-zones" class="view-panel" role="tabpanel" aria-labelledby="tab-zones" hidden>
           <section class="box">
             <h2>Fare comparison by zone</h2>
-            <p class="supporting">Same schedule and fare type for every profile. The annual comparison assumes the pass starts at the start of the forecast.</p>
+            <p class="supporting">Same schedule and fare type for every profile. The annual comparison assumes the pass starts at the start of the forecast. Any Early Bird adjustment applies to your selected profile.</p>
             <label class="field inline-field">Show <select id="zone-metric"><option value="baseline">myki Money costs</option><option value="savings">Annual pass savings</option></select></label>
             <div id="zone-table"></div>
           </section>
