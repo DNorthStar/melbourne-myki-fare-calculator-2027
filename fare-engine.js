@@ -5,6 +5,7 @@
   const millisecondsPerDay = 86_400_000;
   const legalLengths = [7, ...Array.from({ length: 338 }, (_, i) => i + 28)];
   const optimizedLengths = [...legalLengths.slice(0, 298), 365];
+  const earlyBirdRoutes = [0, 1, 2];
   const weekdays = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
   const passengers = { full: 'Full fare', concession: 'Concession', weekend: 'Eligible for free weekends', free: 'Youth or free pass' };
   const strategies = [
@@ -91,6 +92,7 @@
       const inScope = (settings.mode === 'year' || windows.some(([from, to]) => day >= from && day <= to)) &&
         treatment !== 'skip' && (settings.travelHolidays || !holiday);
       return { day, date, weekday, weekend, holiday, treatment, inScope, priority: settings.weekdays[weekday].priority,
+        earlyBird: settings.earlyBird && !weekend && !exceptions.has(date),
         christmas: date.endsWith('-12-25'), promotional: date >= settings.promoStart && date < settings.promoEnd };
     });
   }
@@ -99,7 +101,8 @@
     if (day.christmas || day.treatment === 'free' || day.treatment === 'skip' || settings.passenger === 'free' ||
       (day.weekend && settings.passenger === 'weekend')) return 0;
     const cap = day.weekend || day.holiday ? profile.weekend : profile.weekday;
-    const fare = day.treatment === 'window' ? Math.min(profile.twoHour, cap) : cap;
+    const earlyBirdReturn = day.earlyBird && earlyBirdRoutes.includes(profile.id) && profile.id === settings.route;
+    const fare = day.treatment === 'window' || earlyBirdReturn ? Math.min(profile.twoHour, cap) : cap;
     return dailyRound(fare * passengerShare(settings) * (day.promotional ? settings.promotionRate : settings.standardRate));
   }
 
@@ -269,5 +272,5 @@
     });
   }
 
-  globalThis.MykiFareEngine = { calculate, compareLengths, compareZones, dayNumber, isoDate, weekdays, passengers, strategies };
+  globalThis.MykiFareEngine = { calculate, compareLengths, compareZones, dayNumber, isoDate, weekdays, passengers, strategies, earlyBirdRoutes };
 })();
